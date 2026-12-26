@@ -1,7 +1,7 @@
 :root { --gece: #07080f; --fildisi: #f3e6cc; --altin: #d9a655; --yuk: 0; --p: 0; }
 
 html { background: var(--gece); color: var(--fildisi); font: 400 clamp(1.15rem, .95rem + .72vw, 1.7rem)/1.38 'Bona Nova', Georgia, serif; scrollbar-width: thin; scrollbar-color: #6d5129 var(--gece); -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-  overscroll-behavior: none;      /* parmakla rüzgâr yaparken sayfa yenilenmesin */
+  overscroll-behavior: none; touch-action: pan-y pinch-zoom;      /* parmakla rüzgâr yaparken sayfa yenilenmesin, yatay hareket kaydırma sayılmasın */
   --sol: max(6vw, 1.35rem, env(safe-area-inset-left) + .6rem); --sag: max(1.6vw, .9rem, env(safe-area-inset-right) + .3rem); }      /* çentikli ekranda yazı çentiğin altında kalmasın */
 body { margin: 0; height: 900vh; overflow-x: hidden; }
 .hazir body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -37,7 +37,7 @@ a.soz:focus-visible { outline: 2px solid var(--altin); outline-offset: 0; }
 .hazir #kalan { opacity: clamp(0, (.965 - var(--p)) * 30, .9); }
 
 /* --- bekleme: kibrit çöpü sağdan sola yanar --- */
-#bekle { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.1em; transition: opacity .7s; pointer-events: none; }
+#bekle { position: fixed; inset: 0 0 auto; height: 100vh; height: 100svh; display: grid; place-content: center; justify-items: center; gap: 1.1em; transition: opacity .7s; pointer-events: none; }
 #bekle i { position: relative; display: block; width: 168px; height: 4px; border-radius: 1px; background: #b98a52; }
 #bekle i::before { content: ''; position: absolute; inset: 0; background: #1b1718; transform-origin: 100% 50%; transform: scaleX(var(--yuk)); transition: transform .35s; }
 #bekle i::after { content: ''; position: absolute; left: 0; top: 50%; width: 10px; height: 18px; margin: -15px 0 0 -5px; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; background: #ffd98a; box-shadow: 0 0 22px 7px rgb(255 158 52 / .6); transform: translateX(calc(168px * (1 - var(--yuk)))); transition: transform .35s; }
@@ -57,8 +57,15 @@ a.soz:focus-visible { outline: 2px solid var(--altin); outline-offset: 0; }
 @media (max-aspect-ratio: 5/4) {
   .soz, #sondu { bottom: max(4.5vh, 1.4rem, env(safe-area-inset-bottom) + .5rem); max-width: 86vw; }
   .hazir #kalan { opacity: clamp(0, min((.965 - var(--p)) * 30, (var(--p) - .02) * 30), .9); }      /* dikeyde başlangıçta çerçevenin üstüne binmesin */
+  /* fotoğraf boydan sığar, kırpılmaz: içindeki başlık alttaki yazıya değmesin; yanları karanlığa erir */
+  .duz main::before, .duz main::after { background-size: auto 100%; -webkit-mask-image: var(--kenar); mask-image: var(--kenar); --kenar: linear-gradient(90deg, transparent calc(50% - 28.1vh), #000 calc(50% - 21vh), #000 calc(50% + 21vh), transparent calc(50% + 28.1vh)); }
   .duz main::before { background-image: url(../gorsel/mum-dik.jpg); }
   .duz main::after { background-image: url(../gorsel/dip-dik.jpg); }
+  .duz #duz { transform: translateY(calc(-100% - max(3vh, 1rem))); }
 }
-@media (max-height: 480px) and (min-aspect-ratio: 5/4) { .soz, #sondu { bottom: max(.95rem, env(safe-area-inset-bottom) + .3rem); font-size: .82em; line-height: 1.3; } }      /* yatay tutulan telefon */
+@media (max-aspect-ratio: 9/16) { .duz main::before, .duz main::after { background-size: cover; --kenar: none; } }
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {      /* yatay tutulan telefon */
+  .soz, #sondu { bottom: max(.95rem, env(safe-area-inset-bottom) + .3rem); font-size: .82em; line-height: 1.3; }
+  .duz #duz { font-size: .64em; transform: translateY(calc(-100% - .8rem)); }
+}
 @media (prefers-reduced-motion: reduce) { #bekle, #sondu, #kalan, #bekle i::before, #bekle i::after { transition: none; } }
