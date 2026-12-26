@@ -74,8 +74,10 @@ void main() {
 
       // can: sert rüzgâr alevi yer, sonra kendini toparlar
       if (this.durum === 'yaniyor') {
-        const esik = 4.6, top = MUM.telefon ? 3.3 : esik;      // top: parmak dar yerde gidip gelir, alev iki sallayış arasında toparlanamasın
-        const yedi = Math.max(0, this.sert - esik);
+        // Telefonda parmak dar yerde gidip gelir: eşik düşüktür ama bir anlık çekişin payı sınırlıdır.
+        // Kısa bir çekiş alevi yalnızca bastırır, bir saniye süren sallama söndürür.
+        const tel = MUM.telefon, esik = tel ? 3.5 : 4.6, top = tel ? 2.6 : esik;
+        const yedi = clamp(this.sert - esik, 0, tel ? 1.9 : 99);
         this.can += ((1 - this.can) * 2.4 * (1 - smooth(top, top + 2.4, this.sert)) - yedi * 0.74) * dt;
         this.can = clamp(this.can, 0, 1);
         this.kor = lerp(this.kor, 0.55, 1 - Math.exp(-dt * 4));

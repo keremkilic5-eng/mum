@@ -217,7 +217,7 @@
 
       const uc = izdusum(kam, [0, 0.45, 0]);
       const yk = Math.hypot((fare.x * 2 - 1 - uc[0]) * oran, 1 - fare.y * 2 - uc[1]), yakin = 0.55 + 0.85 * Math.exp(-yk * yk * 1.6);
-      const dar = clamp(Math.pow(1 / oran, 1.35), 1, 2.5), hr = [fare.vx * 1.75 * yakin * dar, fare.vy * 1.45 * yakin];      // dar: telefonda parmağın gidecek yeri azdır
+      const dar = clamp(Math.pow(1 / oran, 1.35), MUM.telefon ? 1.25 : 1, 2.5), hr = [fare.vx * 1.75 * yakin * dar, fare.vy * 1.45 * yakin];      // dar: telefonda parmağın gidecek yeri azdır
       const kaz = 1 - Math.exp(-dt * (Math.hypot(...hr) > Math.hypot(ruz[0], ruz[2]) ? 16 : 3.4));
       ruz[0] = lerp(ruz[0], hr[0], kaz); ruz[2] = lerp(ruz[2], hr[1], kaz);
       if (!yandi && t > 0.35) { yandi = true; alev.yak(); kok.classList.add('hazir'); }
