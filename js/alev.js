@@ -74,9 +74,9 @@ void main() {
 
       // can: sert rüzgâr alevi yer, sonra kendini toparlar
       if (this.durum === 'yaniyor') {
-        const esik = 4.6;
+        const esik = 4.6, top = MUM.telefon ? 3.3 : esik;      // top: parmak dar yerde gidip gelir, alev iki sallayış arasında toparlanamasın
         const yedi = Math.max(0, this.sert - esik);
-        this.can += ((1 - this.can) * 2.4 * (1 - smooth(esik, 7, this.sert)) - yedi * 0.74) * dt;
+        this.can += ((1 - this.can) * 2.4 * (1 - smooth(top, top + 2.4, this.sert)) - yedi * 0.74) * dt;
         this.can = clamp(this.can, 0, 1);
         this.kor = lerp(this.kor, 0.55, 1 - Math.exp(-dt * 4));
         if (this.can < 0.07 && yedi > 0) this.sondur();

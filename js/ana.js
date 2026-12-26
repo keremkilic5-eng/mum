@@ -82,7 +82,8 @@
     const kare = M.kare(), kareIc = M.kare(), kareUst = M.kare();
 
     /* ---------- ekran ---------- */
-    let en = 1, boy = 1, oran = 1, sig = '', portre = false, kadraj = { sx: 0, sy: 0, tan: 0.2493 };
+    let en = 1, boy = 1, oran = 1, sig = '', yer = '', portre = false, kadraj = { sx: 0, sy: 0, tan: 0.2493 };
+    const ilkSoz = $('p.soz'), bekle = $('#bekle');
     const EN_AZ = 0.42, EN_COK = 1;
     let kalite = parametre.has('olcek') ? +parametre.get('olcek') : null, olcek = kalite || (zayif ? 0.58 : 0.8), sinir = 1, agir = false;       // agir: havuzun üstündeyken sahne bir kademe düşük çizilir
     isl.az = zayif;
@@ -90,44 +91,54 @@
       const W = Math.max(1, tuval.clientWidth), H = Math.max(1, tuval.clientHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt((zayif ? 2.1e6 : 4.2e6) / (W * H))) * sinir;
       const tw = Math.round(W * dpr), th = Math.round(H * dpr);
-      const ol = olcek * (agir && zayif && !kalite ? 0.88 : 1), s = [tw, th, W, H, ol.toFixed(3)].join();
+      const S = Math.min(H, bekle.clientHeight || H);      // telefonda adres çubuğu açıkken görünen boy; tuval ondan uzundur
+      const ol = olcek * (agir && zayif && !kalite ? 0.88 : 1), s = [tw, th, W, H, S, ol.toFixed(3)].join(), y = [W, H, S].join();
       if (s === sig && !zorla) return;
-      const oranDegisti = Math.abs(W / H - oran) > 0.01 || !sig;
       sig = s; en = W; boy = H; oran = W / H; portre = oran < MUM.DIKEY;
       if (tuval.width !== tw || tuval.height !== th) { tuval.width = tw; tuval.height = th; }
       const w = Math.max(2, Math.round(tw * ol)), h = Math.max(2, Math.round(th * ol));
       isl.boyutla(tw, th, w, h);
       if (uzay) { const k = zayif ? 0.36 : 0.6; uzay.boyutla(Math.max(2, Math.round(tw * k)), Math.max(2, Math.round(th * k))); }
-      if (!oranDegisti) return;
-      // kadraj ve duvar yazısı: genişte solda dört satır, dikeyde altta iki satır
+      if (y !== yer || zorla) { yer = y; yerlestir(W, H, S); }
+    }
+    /* Kadraj ve duvar yazısı: genişte solda dört satır, dikeyde altta iki satır. Hesap görünen boya (S) göre
+       piksel üstünden yapılır, sonra tuvale çevrilir: adres çubuğu açıkken de başlık alttaki söze değmez. */
+    function yerlestir(W, H, S) {
+      const os = W / S, d = 10.4 - OLCU.DUVAR_Z, st = getComputedStyle(ilkSoz), sol = parseFloat(st.left), sozUst = S - parseFloat(st.bottom) - ilkSoz.offsetHeight;
+      let tan, sx = 0, sy = 0, m;      // m: duvarda bir pikselin boyu
+      const X = (px) => (px - (1 + sx) * W / 2) * m, Y = (px) => 0.417 + ((1 - sy) * S / 2 - px) * m;
       if (portre) {
-        const gp = smooth(0.55, 0.80, oran);
-        kadraj = { tan: Math.max(0.335, 2.95 / (oran * 11.4)) * (1 + 0.14 * gp), sx: 0, sy: 0.26 + 0.05 * gp };
-        const d = 10.4 - OLCU.DUVAR_Z, yy = kadraj.tan * d, yx = yy * oran, g = Math.min(yx * 1.78, yy * 0.84), pt = g / 5.0;
-        const ust = 0.62 + (-0.42 - kadraj.sy) * yy, uz = ust - pt * 1.07 - 0.4;      // dar ekranda yazı alevden uzaklaşır, sönük kalmasın
-        cer.baslik(['Mum dibine', 'ışık vermez.'], [-g / 2, ust, g, pt * 2.15], pt, 0.96, 0.95, clamp(Math.pow((uz * uz + 1.39) / 16.6, 1.1), 1, 2.2));
+        const gp = smooth(0.55, 0.80, os), tan0 = Math.max(0.335, 2.95 / (os * 11.4)) * (1 + 0.14 * gp);
+        let cap = 0.2654 * S / tan0, e = Math.min((W - 2 * sol) / 5.22, S * lerp(0.1, 0.0778, smooth(0.66, 0.77, os)));      // çerçevenin çapı, yazının puntosu
+        const ara = 0.036 * S, sozAra = Math.max(16, 0.03 * S), fazla = cap + 2.01 * e + ara + sozAra + 0.02 * S - sozUst;
+        if (fazla > 0) { const c = Math.min(fazla, 0.12 * cap); cap -= c; e -= (fazla - c) / 2.01; }      // sığmıyorsa önce çerçeve, sonra yazı küçülür
+        const ust = Math.min(0.695 * S, sozUst - sozAra - 2.01 * e), orta = Math.min((0.74 - 0.05 * gp) / 2 * S, ust - ara - cap / 2);
+        tan = 0.2654 * S / cap; sy = 1 - 2 * orta / S; m = 2 * tan * d / S;
+        const uz = Y(ust + e) - 0.42;      // dar ekranda yazı alevden uzaklaşır, sönük kalmasın
+        cer.baslik(['Mum dibine', 'ışık vermez.'], [X(sol - 0.08 * e), Y(ust - 0.05 * e), 5.42 * e * m, 2.15 * e * m], e * m, 0.96, 0.95, clamp(Math.pow((uz * uz + 1.39) / 16.6, 1.1), 1, 2.2));
       } else {
-        const dar = smooth(1.78, 1.3, oran);
-        kadraj = { tan: 0.276 * (1 + 0.16 * dar), sx: 0.27 + 0.03 * dar, sy: 0 };
-        const d = 10.4 - OLCU.DUVAR_Z, yy = kadraj.tan * d, yx = yy * oran;
-        const x0 = (-0.885 - kadraj.sx) * yx, x1 = (-0.325 - kadraj.sx) * yx, g = x1 - x0, pt = Math.min(g / 3.18, yy * 0.30);
-        cer.baslik(['Mum', 'dibine', 'ışık', 'vermez.'], [x0, 0.62 + 0.62 * yy, pt * 3.4, pt * 4.1], pt, 0.93, 0.42);
+        const dar = smooth(1.78, 1.3, os), ust = 0.158 * S, e = Math.min(0.088 * W, 0.15 * S, (sozUst - Math.max(14, 0.03 * S) - ust) / 3.66);
+        tan = 0.276 * (1 + 0.16 * dar); sx = 0.27 + 0.03 * dar; m = 2 * tan * d / S;
+        const ux = X(sol + 1.5 * e);      // çok geniş ekranda (yatay telefon) yazı alevden yana uzaklaşır
+        cer.baslik(['Mum', 'dibine', 'ışık', 'vermez.'], [X(sol - 0.08 * e), Y(ust), 3.4 * e * m, 4.1 * e * m], e * m, 0.93, 0.42, clamp(Math.pow((ux * ux + 1.39) / 27.4, 1.25), 1, 3.2));
       }
+      kadraj = { tan: tan * H / S, sx, sy: 1 - (1 - sy) * S / H };
     }
 
     /* ---------- girdiler ---------- */
-    const fare = { x: 0.5, y: 0.45, vx: 0, vy: 0, px: null, py: null, dx: 0, dy: 0, son: -1e9, dok: false };
+    const fare = { x: 0.5, y: 0.45, bx: 0, by: 0, vx: 0, vy: 0, px: null, py: null, dx: 0, dy: 0, son: -1e9, dok: false };
     // dikey: parmakla yukarı aşağı gitmek kaydırmaktır, rüzgâra çok az karışır
     function oynat(x, y, dikey = 1) {
       if (fare.px !== null) { fare.dx += (x - fare.px) / boy; fare.dy += (y - fare.py) / boy * dikey; }
-      fare.px = x; fare.py = y; fare.x = x / en; fare.y = y / boy; fare.son = performance.now();
+      fare.px = x; fare.py = y; fare.x = x / en; fare.y = y / boy; fare.bx = fare.x - 0.5; fare.by = fare.y - 0.5; fare.son = performance.now();
     }
     window.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') oynat(e.clientX, e.clientY); }, { passive: true });
     window.addEventListener('touchstart', (e) => { fare.px = null; oynat(e.touches[0].clientX, e.touches[0].clientY); fare.dok = true; }, { passive: true });
     window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') { fare.son = performance.now(); fare.dok = true; } }, { passive: true });
     window.addEventListener('touchmove', (e) => oynat(e.touches[0].clientX, e.touches[0].clientY, 0.15), { passive: true });
+    for (const ad of ['touchend', 'touchcancel']) window.addEventListener(ad, () => { fare.bx = fare.by = 0; }, { passive: true });      // parmak kalkınca sahne ortaya döner
     document.addEventListener('pointerleave', () => { fare.px = null; });
-    window.addEventListener('resize', () => boyutla());
+    window.addEventListener('resize', () => { boyutla(); oku(); });      // oku: adres çubuğu gizlenince sayfanın sonu yer değiştirir
 
     let hedef = 0, p = 0;
     const oku = () => { const e = document.scrollingElement, m = e.scrollHeight - window.innerHeight; hedef = m > 0 ? clamp(e.scrollTop / m, 0, 1) : 0; };
@@ -198,7 +209,7 @@
       fare.vx = lerp(fare.vx, clamp(hx, -9, 9), 1 - Math.exp(-dt * 22)); fare.vy = lerp(fare.vy, clamp(hy, -9, 9), 1 - Math.exp(-dt * 22));
 
       const u = clamp(p / GIRIS, 0, 1), y = yol(DIS, u), baski = 1 - smooth(0.0, 0.34, u);
-      bakis[0] = lerp(bakis[0], fare.x - 0.5, 1 - Math.exp(-dt * 2.2)); bakis[1] = lerp(bakis[1], fare.y - 0.5, 1 - Math.exp(-dt * 2.2));
+      bakis[0] = lerp(bakis[0], fare.bx, 1 - Math.exp(-dt * 2.2)); bakis[1] = lerp(bakis[1], fare.by, 1 - Math.exp(-dt * 2.2));
       const sal = (sakin.matches ? 0.25 : 1) * (0.55 * (1 - u) + 0.05);
       const kp = [y[0] + bakis[0] * sal * 1.1, y[1] - bakis[1] * sal * 0.55, y[2]];
       const kam = kamera(kp, [y[3], y[4], y[5]], lerp(y[6] * (portre ? 1.18 : 1), kadraj.tan, baski), kadraj.sx * baski, kadraj.sy * baski);
@@ -206,7 +217,7 @@
 
       const uc = izdusum(kam, [0, 0.45, 0]);
       const yk = Math.hypot((fare.x * 2 - 1 - uc[0]) * oran, 1 - fare.y * 2 - uc[1]), yakin = 0.55 + 0.85 * Math.exp(-yk * yk * 1.6);
-      const dar = clamp(1 / oran, 1, 1.7), hr = [fare.vx * 1.75 * yakin * dar, fare.vy * 1.45 * yakin];      // dar: telefonda parmağın gidecek yeri azdır
+      const dar = clamp(Math.pow(1 / oran, 1.35), 1, 2.5), hr = [fare.vx * 1.75 * yakin * dar, fare.vy * 1.45 * yakin];      // dar: telefonda parmağın gidecek yeri azdır
       const kaz = 1 - Math.exp(-dt * (Math.hypot(...hr) > Math.hypot(ruz[0], ruz[2]) ? 16 : 3.4));
       ruz[0] = lerp(ruz[0], hr[0], kaz); ruz[2] = lerp(ruz[2], hr[1], kaz);
       if (!yandi && t > 0.35) { yandi = true; alev.yak(); kok.classList.add('hazir'); }
